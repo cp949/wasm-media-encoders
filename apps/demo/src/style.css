@@ -1,0 +1,128 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #202d26;
+  background: #edf3ed;
+}
+
+body {
+  margin: 0;
+  padding: 2rem 1rem;
+}
+
+main {
+  max-width: 36rem;
+  margin: 4vh auto;
+  padding: 2rem;
+  border: 1px solid #c5d5ca;
+  border-radius: 0.7rem;
+  background: #fff;
+}
+
+h1 {
+  margin-top: 0;
+  font-size: 2rem;
+}
+
+form {
+  margin-top: 2rem;
+}
+
+label,
+input,
+select {
+  display: block;
+}
+
+label {
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+input,
+select,
+button {
+  max-width: 100%;
+  font: inherit;
+}
+
+input,
+select {
+  margin-bottom: 1.2rem;
+}
+
+button,
+#download {
+  display: inline-block;
+  margin: 0 0.4rem 0.5rem 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #2b5e45;
+  border-radius: 0.35rem;
+  color: #fff;
+  background: #2b5e45;
+}
+
+button[hidden] {
+  display: none;
+}
+
+.hint {
+  margin: -0.8rem 0 1.2rem;
+  font-size: 0.85rem;
+  color: #4a5a50;
+}
+
+/* 범위 밖 값. 제출은 막지 않고 칸에서 바로 알린다. 색뿐 아니라 힌트 문구의 굵기와 접두어로도 구분한다. */
+input[type="number"]:invalid {
+  border: 2px solid #a11a1a;
+}
+
+input[type="number"]:invalid + .hint {
+  color: #a11a1a;
+  font-weight: 600;
+}
+
+input[type="number"]:invalid + .hint::before {
+  content: "확인 필요: ";
+}
+
+fieldset.codec-options {
+  margin: 0 0 1.2rem;
+  padding: 1rem 1rem 0;
+  border: 1px solid #c5d5ca;
+  border-radius: 0.35rem;
+}
+
+fieldset.codec-options legend {
+  padding: 0 0.4rem;
+  font-weight: 600;
+}
+
+input[type="number"] {
+  width: 12rem;
+}
+
+dl#stats {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  margin: 0 0 1rem;
+}
+
+dl#stats dt {
+  margin: 0 1.2rem 0.3rem 0;
+  font-weight: 600;
+}
+
+dl#stats dd {
+  margin: 0 0 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+audio {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0 1rem;
+}

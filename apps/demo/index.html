@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="오디오 파일을 브라우저에서 MP3, Ogg Vorbis, Ogg Opus 또는 FLAC으로 변환합니다."
+    />
+    <title>WASM 오디오 인코더</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>WASM 오디오 인코더</h1>
+        <p>오디오 파일을 브라우저에서 MP3, Ogg Vorbis, Ogg Opus 또는 FLAC으로 변환합니다.</p>
+      </header>
+      <!-- novalidate: 범위 밖 옵션도 막지 않고 라이브러리의 invalid-option이 판정하게 한다. -->
+      <form novalidate>
+        <label for="source">오디오 파일</label>
+        <input id="source" type="file" accept="audio/*" />
+        <label for="format">변환 형식</label>
+        <select id="format"></select>
+        <label for="sample-rate">샘플레이트</label>
+        <select id="sample-rate" aria-describedby="sample-rate-hint">
+          <option value="">장치 기본값</option>
+          <option value="44100">44,100 Hz</option>
+          <option value="48000">48,000 Hz</option>
+        </select>
+        <p id="sample-rate-hint" class="hint">
+          디코딩한 오디오는 이 샘플레이트로 맞춘 뒤 인코딩합니다. 원본과 다르면 리샘플링합니다.
+        </p>
+        <div id="codec-options"></div>
+        <div class="actions">
+          <button type="submit" id="convert" disabled>파일 변환</button>
+          <button type="button" id="sample">샘플 변환</button>
+          <button type="button" id="cancel" hidden>취소</button>
+        </div>
+      </form>
+      <progress id="progress" max="100" value="0" aria-label="변환 진행률" hidden></progress>
+      <p id="status" role="status"></p>
+      <section id="result" aria-label="변환 결과" hidden>
+        <audio id="preview" controls></audio>
+        <dl id="stats">
+          <dt>입력 길이</dt>
+          <dd id="stat-duration"></dd>
+          <dt>샘플레이트</dt>
+          <dd id="stat-sample-rate"></dd>
+          <dt>채널</dt>
+          <dd id="stat-channels"></dd>
+          <dt>출력 크기</dt>
+          <dd id="stat-size"></dd>
+          <dt>평균 비트레이트</dt>
+          <dd id="stat-bitrate"></dd>
+          <dt>인코딩 시간</dt>
+          <dd id="stat-time"></dd>
+          <dt>실시간 대비</dt>
+          <dd id="stat-speed"></dd>
+        </dl>
+        <p id="stat-note" class="hint" hidden></p>
+        <a id="download" download>다운로드</a>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "editor.formatOnSave": true,
+  "[json][jsonc][typescript]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  }
+}

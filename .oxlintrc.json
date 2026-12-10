@@ -1,0 +1,14 @@
+{
+  "ignorePatterns": [
+    "**/*.md",
+    "**/dist/**",
+    "packages/wasm-media-encoders/src/wasm/lame/lame-src/**",
+    "packages/wasm-media-encoders/src/wasm/vorbis/ogg-src/**",
+    "packages/wasm-media-encoders/src/wasm/vorbis/vorbis-src/**",
+    "packages/wasm-media-encoders/src/wasm/opus/opus-src/**",
+    "packages/wasm-media-encoders/src/wasm/opus/speexdsp-src/**",
+    "packages/wasm-media-encoders/src/wasm/flac/flac-src/**",
+    "**/src/wasm/build*/**",
+    "**/__snapshots__/**"
+  ]
+}

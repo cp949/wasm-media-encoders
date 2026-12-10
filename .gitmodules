@@ -1,0 +1,24 @@
+[submodule "src/wasm/lame/lame-src"]
+	path = packages/wasm-media-encoders/src/wasm/lame/lame-src
+	url = https://github.com/arseneyr/lame.git
+	ignore = dirty
+[submodule "src/wasm/vorbis/ogg-src"]
+	path = packages/wasm-media-encoders/src/wasm/vorbis/ogg-src
+	url = https://github.com/xiph/ogg.git
+	ignore = dirty
+[submodule "src/wasm/vorbis/vorbis-src"]
+	path = packages/wasm-media-encoders/src/wasm/vorbis/vorbis-src
+	url = https://github.com/xiph/vorbis.git
+	ignore = dirty
+[submodule "packages/wasm-media-encoders/src/wasm/opus/opus-src"]
+	path = packages/wasm-media-encoders/src/wasm/opus/opus-src
+	url = https://github.com/xiph/opus.git
+	ignore = dirty
+[submodule "packages/wasm-media-encoders/src/wasm/flac/flac-src"]
+	path = packages/wasm-media-encoders/src/wasm/flac/flac-src
+	url = https://github.com/xiph/flac.git
+	ignore = dirty
+[submodule "packages/wasm-media-encoders/src/wasm/opus/speexdsp-src"]
+	path = packages/wasm-media-encoders/src/wasm/opus/speexdsp-src
+	url = https://github.com/xiph/speexdsp.git
+	ignore = dirty

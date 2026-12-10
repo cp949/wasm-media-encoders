@@ -1,0 +1,31 @@
+name: Verify
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Build development image
+        run: docker build -t wasm-media-encoders-dev .devcontainer
+      - name: Verify packages, demo and external decoder
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e CI=true -e HOME=/tmp -e EM_CACHE=/tmp/emscripten-cache \
+            -v "$PWD:/workspace" -w /workspace wasm-media-encoders-dev \
+            sh -ec 'pnpm install --frozen-lockfile && pnpm verify'
+      - name: Run Chromium 75
+        run: CONTAINER_ENGINE=docker bash scripts/test-legacy-browser.sh 75
+      - name: Run Chromium 84
+        run: CONTAINER_ENGINE=docker bash scripts/test-legacy-browser.sh 84

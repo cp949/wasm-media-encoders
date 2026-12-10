@@ -1,0 +1,72 @@
+{
+  "name": "@cp949/wasm-media-encoders",
+  "version": "1.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cp949/wasm-media-encoders"
+  },
+  "files": [
+    "dist",
+    "wasm",
+    "THIRD-PARTY-LICENSES"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/es/index.d.mts",
+      "default": "./dist/es/index.mjs"
+    },
+    "./codecs": {
+      "types": "./dist/es/codecs.d.mts",
+      "default": "./dist/es/codecs.mjs"
+    },
+    "./worker": {
+      "types": "./dist/es/worker.d.mts",
+      "default": "./dist/es/worker.mjs"
+    },
+    "./flac": {
+      "types": "./dist/es/flac.d.mts",
+      "default": "./dist/es/flac.mjs"
+    },
+    "./mp3": {
+      "types": "./dist/es/mp3.d.mts",
+      "default": "./dist/es/mp3.mjs"
+    },
+    "./opus": {
+      "types": "./dist/es/opus.d.mts",
+      "default": "./dist/es/opus.mjs"
+    },
+    "./vorbis": {
+      "types": "./dist/es/vorbis.d.mts",
+      "default": "./dist/es/vorbis.mjs"
+    },
+    "./wasm/flac.wasm": "./wasm/flac.wasm",
+    "./wasm/mp3.wasm": "./wasm/mp3.wasm",
+    "./wasm/opus.wasm": "./wasm/opus.wasm",
+    "./wasm/vorbis.wasm": "./wasm/vorbis.wasm"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "pnpm build:wasm && pnpm build:js",
+    "build:wasm": "make wasm-prod",
+    "build:js": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsdown",
+    "test": "vitest run",
+    "check-types": "tsc --noEmit",
+    "lint": "oxlint .",
+    "prepack": "pnpm build",
+    "prepublishOnly": "node ../../scripts/publish-guard.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsdown": "0.23.9",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

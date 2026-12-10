@@ -1,0 +1,53 @@
+{
+  "common": {
+    "fields": [
+      { "name": "channelCount", "type": "u32" },
+      { "name": "sampleRate", "type": "u32" },
+      { "name": "flags", "type": "u32" }
+    ],
+    "flags": { "noPatches": 1 }
+  },
+  "codecs": {
+    "flac": {
+      "mimeType": "audio/flac",
+      "mimeTypeWithCodecs": "audio/flac",
+      "extension": "flac",
+      "fields": [
+        { "name": "bitsPerSample", "type": "u32" },
+        { "name": "compressionLevel", "type": "u32" }
+      ]
+    },
+    "mp3": {
+      "mimeType": "audio/mpeg",
+      "mimeTypeWithCodecs": "audio/mpeg",
+      "extension": "mp3",
+      "fields": [
+        { "name": "bitrate", "type": "u32" },
+        { "name": "vbrQuality", "type": "f32" },
+        { "name": "outSampleRate", "type": "u32" }
+      ]
+    },
+    "opus": {
+      "mimeType": "audio/ogg",
+      "mimeTypeWithCodecs": "audio/ogg; codecs=\"opus\"",
+      "extension": "opus",
+      "fields": [
+        { "name": "bitrate", "type": "u32" },
+        { "name": "application", "type": "u32", "enum": { "audio": 0, "voip": 1 } },
+        { "name": "serialNo", "type": "i32" },
+        { "name": "complexity", "type": "u32" },
+        { "name": "bitrateMode", "type": "u32", "enum": { "cvbr": 0, "vbr": 1, "cbr": 2 } },
+        { "name": "signal", "type": "u32", "enum": { "auto": 0, "voice": 1, "music": 2 } }
+      ]
+    },
+    "vorbis": {
+      "mimeType": "audio/ogg",
+      "mimeTypeWithCodecs": "audio/ogg; codecs=\"vorbis\"",
+      "extension": "ogg",
+      "fields": [
+        { "name": "vbrQuality", "type": "f32" },
+        { "name": "serialNo", "type": "i32" }
+      ]
+    }
+  }
+}

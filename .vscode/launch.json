@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Vitest",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["exec", "vitest", "run", "${file}"],
+      "cwd": "${workspaceFolder}/packages/wasm-media-encoders",
+      "console": "integratedTerminal"
+    }
+  ]
+}

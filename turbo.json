@@ -1,0 +1,30 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "@cp949/wasm-media-encoders#build": {
+      "cache": false,
+      "outputs": ["dist/**", "wasm/**"],
+      "passThroughEnv": ["EMSDK", "EM_CONFIG", "EM_CACHE", "WASM_METADCE"]
+    },
+    "lint": {},
+    "check-types": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["build"]
+    },
+    "@cp949/wasm-media-encoders#test": {
+      "dependsOn": ["build"],
+      "cache": false
+    },
+    "demo#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "cache": false
+    }
+  }
+}

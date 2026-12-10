@@ -1,0 +1,7 @@
+{
+  "opus": { "packageVersion": "1.6.1", "commit": "22244de5a79bd1d6d623c32e72bf1954b56235be" },
+  "flac": {
+    "vendorString": "reference libFLAC 1.5.0 20250211",
+    "commit": "1507800de4b70e21be71f38caa0d9079d0bc6e45"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "wasm-media-encoders-workspace",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "clean": "bash clean.sh",
+    "build": "turbo run build",
+    "check-types": "turbo run check-types",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "check:package": "node scripts/check-package.mjs",
+    "check:browser-floor": "node scripts/check-browser-floor.mjs",
+    "test:decoder": "node --test scripts/test-decoder.mjs",
+    "test:browser": "node scripts/test-browser-floor.mjs",
+    "verify": "pnpm check:generated && pnpm format:check && turbo run lint check-types test build && pnpm check:package && pnpm check:browser-floor && pnpm test:decoder",
+    "test:browser:legacy": "bash scripts/test-legacy-browser.sh",
+    "gen:codecs": "node scripts/generate-codecs.mjs",
+    "check:generated": "node scripts/generate-codecs.mjs --check"
+  },
+  "devDependencies": {
+    "es-check": "^9.9.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.96.0",
+    "turbo": "^2.11.13",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@12.28.0"
+}

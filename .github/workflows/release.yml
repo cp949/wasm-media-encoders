@@ -1,0 +1,57 @@
+name: Release
+
+# v* 태그 push에서 @cp949/wasm-media-encoders를 npm에 배포한다.
+# npm 토큰 없이 trusted publishing(OIDC)으로 인증한다. npmjs.com 패키지 설정의 trusted publisher에
+# 저장소 cp949/wasm-media-encoders와 이 파일명(release.yml)이 등록돼 있어야 한다. 파일명을 바꾸면 등록도 바꾼다.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+          # main 포함 여부를 확인하려면 전체 이력이 필요하다.
+          fetch-depth: 0
+
+      # trusted publishing은 npm CLI 11.5.1 이상이 필요하다. 개발 이미지의 npm은 이보다 낮아 러너의 Node 24에 번들된 npm으로 게시한다.
+      # registry-url은 지정하지 않는다. 지정하면 토큰 자리표시자가 담긴 .npmrc가 만들어져 OIDC 인증을 가린다.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.15.0
+
+      # main에 병합되지 않은 커밋의 태그는 배포하지 않는다.
+      - run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      # 태그와 package.json 버전이 다르면 배포하지 않는다.
+      - run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./packages/wasm-media-encoders/package.json').version")"
+
+      # WASM 빌드에 Emscripten이 필요하므로 Verify 워크플로와 같은 개발 이미지에서 빌드하고 검증한다.
+      # 이 단계가 배포할 dist와 wasm을 작업 트리에 남긴다.
+      - name: Build development image
+        run: docker build -t wasm-media-encoders-dev .devcontainer
+      - name: Verify packages, demo and external decoder
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e CI=true -e HOME=/tmp -e EM_CACHE=/tmp/emscripten-cache \
+            -v "$PWD:/workspace" -w /workspace wasm-media-encoders-dev \
+            sh -ec 'pnpm install --frozen-lockfile && pnpm verify'
+      - name: Run Chromium 75
+        run: CONTAINER_ENGINE=docker bash scripts/test-legacy-browser.sh 75
+      - name: Run Chromium 84
+        run: CONTAINER_ENGINE=docker bash scripts/test-legacy-browser.sh 84
+
+      # 러너에는 Emscripten이 없어 prepack(pnpm build)을 다시 돌릴 수 없다. --ignore-scripts로 위에서 검증한
+      # 산출물을 그대로 게시한다. scripts/check-package.mjs도 같은 방식(npm pack --ignore-scripts)의 tarball을 검사한다.
+      - name: Publish to npm
+        run: npm publish --ignore-scripts --provenance --access public
+        working-directory: packages/wasm-media-encoders
