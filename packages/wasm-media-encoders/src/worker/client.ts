@@ -2,6 +2,7 @@ import { abortedError, EncoderError, type ErrorCode } from "../errors";
 import type { CodecName } from "../generated/codec-info";
 import type { CodecOptionsMap } from "../generated/registry";
 import type { EncodeAudioOptions, EncodedAudio } from "../types";
+import type { EncodeWavOptions } from "../wav";
 import type { WorkerRequest, WorkerResponse } from "./protocol";
 
 /** 클라이언트가 쓰는 Worker의 최소 모양. `Worker`가 맞는다. 테스트에서는 `MessagePort`로 대신할 수 있다. */
@@ -28,13 +29,20 @@ export interface EncodeClientOptions {
  */
 export type ClientEncodeOptions<Name extends CodecName = CodecName> = {
   codec: Name;
-} & EncodeAudioOptions<CodecOptionsMap[Name]> & {
-    /** `true`면 `pcm`의 `ArrayBuffer`를 Worker로 넘기고 호출자 쪽 버퍼를 분리한다. 기본 `false`(복사). */
-    transfer?: boolean;
-  };
+} & EncodeAudioOptions<CodecOptionsMap[Name]> &
+  TransferOptions;
+
+interface TransferOptions {
+  /** `true`면 `pcm`의 `ArrayBuffer`를 Worker로 넘기고 호출자 쪽 버퍼를 분리한다. 기본 `false`(복사). */
+  transfer?: boolean;
+}
+
+/** Worker 서버에 `wav`를 등록한 경우 쓰는 단발 요청이다. */
+export type ClientEncodeWavOptions = { codec: "wav" } & EncodeWavOptions & TransferOptions;
 
 export interface EncodeClient {
   encodeAudio<Name extends CodecName>(options: ClientEncodeOptions<Name>): Promise<EncodedAudio>;
+  encodeAudio(options: ClientEncodeWavOptions): Promise<EncodedAudio>;
   /** Worker를 종료하고 진행 중인 요청을 `worker-failed`로 거부한다. 다음 요청에서 Worker를 다시 만든다. */
   terminate(): void;
 }
@@ -104,7 +112,7 @@ export function createEncodeClient({ createWorker }: EncodeClientOptions): Encod
   }
 
   return {
-    encodeAudio(options) {
+    encodeAudio(options: ClientEncodeOptions | ClientEncodeWavOptions) {
       const { signal, onProgress, transfer, pcm, ...rest } = options;
       if (signal?.aborted) return Promise.reject(abortedError(signal));
 

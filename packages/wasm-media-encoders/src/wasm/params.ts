@@ -1,6 +1,6 @@
 import { commonFlags } from "../generated/layouts";
 import { EncoderError } from "../errors";
-import type { CodecInfo, SessionOptions, WasmSource } from "../types";
+import type { CodecInfo, EncoderSession, SessionOptions, WasmSource } from "../types";
 
 export type FieldType = "u32" | "i32" | "f32";
 
@@ -36,17 +36,17 @@ export function writeParams<Layout extends ParamLayout>(
  * 코덱 정의. 생성된 `src/codecs/<코덱>.ts`가 메타데이터, 배치, 옵션 직렬화, 기본 WASM 로더를 모은다.
  * 코덱별 entry는 자기 코덱의 정의만 import한다.
  */
-export interface CodecDefinition<Options> {
+export interface CodecDefinition<Options> extends CodecOptionsModule<Options> {
   readonly info: CodecInfo;
   readonly layout: ParamLayout;
-  /** 옵션을 검증하고 기본값을 채워 `layout` 크기의 C 파라미터 바이트로 바꾼다. */
-  serialize(options: SessionOptions & Options): Uint8Array<ArrayBuffer>;
   /** 호출자가 `wasm`을 넘기지 않을 때만 호출한다. */
   loadDefaultWasm(): Promise<WasmSource>;
 }
 
 /** 코덱 옵션 module이 구현하는 interface. */
 export interface CodecOptionsModule<Options> {
+  /** 선택한 컨테이너가 WASM 출력과 다를 때만 세션을 감싼다. */
+  wrapSession?(session: EncoderSession, options: SessionOptions & Options): EncoderSession;
   serialize(options: SessionOptions & Options): Uint8Array<ArrayBuffer>;
 }
 

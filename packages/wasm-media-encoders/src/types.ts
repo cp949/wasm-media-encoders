@@ -13,7 +13,7 @@ export interface LoadOptions {
   signal?: AbortSignal;
 }
 
-/** 출력 형식. 지금은 코덱마다 하나지만 이후 컨테이너 옵션에 따라 달라질 수 있어 세션과 결과에도 싣는다. */
+/** 출력 형식. 컨테이너 옵션을 쓰면 세션과 결과에 선택된 형식을 싣는다. */
 export interface AudioFormat {
   /** 예: `"audio/ogg"`. `Blob`의 `type`과 다운로드에 쓴다. */
   readonly mimeType: string;
@@ -38,7 +38,7 @@ export interface SessionOptions {
    * 이미 보낸 바이트를 다시 쓸 수 없는 소비자(네트워크 전송 등)만 `false`로 둔다.
    * `false`면 MP3는 맨 앞 빈 Xing/Info 프레임과 길이 정보를 만들지 않고,
    * FLAC은 STREAMINFO의 총 샘플 수와 MD5를 채우지 않는다(MD5 계산도 생략해 처리량이 약 8~11% 높다).
-   * 패치가 없는 코덱(Vorbis, Opus)에는 영향이 없다.
+   * WebM Opus는 `false`면 재생 길이와 탐색 인덱스를 만들지 않는다. Ogg Vorbis와 Ogg Opus에는 영향이 없다.
    */
   patchable?: boolean;
 }
@@ -62,7 +62,7 @@ export interface FinishResult {
   tail: EncodedBytes;
   /**
    * 이미 내보낸 출력에 `applyPatches`로 적용할 패치. 적용하지 않은 출력도 유효하지만
-   * MP3는 길이 정보가, FLAC은 총 샘플 수와 MD5가 비어 있다.
+   * MP3 길이, FLAC 총 샘플 수와 MD5, WebM Opus 재생 길이와 탐색 인덱스 위치는 패치로 채운다.
    * `patchable: false`이거나 패치가 없는 코덱이면 빈 배열이다.
    */
   patches: readonly OutputPatch[];

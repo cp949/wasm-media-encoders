@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { loadCodec } from "../packages/wasm-media-encoders/dist/es/index.mjs";
+import { encodeWav, loadCodec } from "../packages/wasm-media-encoders/dist/es/index.mjs";
 import { codecs } from "./lib/codecs.mjs";
 
 const seconds = 2;
@@ -302,3 +302,75 @@ for (const sampleRate of [22050, 44100, 96000]) {
     });
   }
 }
+
+function decodeS16(encoded) {
+  return withFile(encoded, (file) =>
+    run("ffmpeg", [
+      "-v",
+      "error",
+      "-xerror",
+      "-i",
+      file,
+      "-c:a",
+      "pcm_s16le",
+      "-f",
+      "s16le",
+      "pipe:1",
+    ]),
+  );
+}
+
+for (const channels of [1, 2]) {
+  test(`WAV ${channels}채널을 원래 PCM 값으로 디코딩한다`, async () => {
+    const pcm = Array.from({ length: channels }, (_, channel) =>
+      Float32Array.of(-Infinity, NaN, (channel ? 1 : -1) / 65536, 1, Infinity),
+    );
+    const { bytes } = await encodeWav({ pcm, sampleRate: 44100 });
+    const decoded = decodeS16(bytes);
+    const values = Array.from({ length: decoded.length / 2 }, (_, index) =>
+      decoded.readInt16LE(index * 2),
+    );
+    assert.deepEqual(
+      values,
+      channels === 1
+        ? [-32768, 0, -1, 32767, 32767]
+        : [-32768, -32768, 0, 0, -1, 1, 32767, 32767, 32767, 32767],
+    );
+  });
+}
+
+for (const { sampleRate, channels, frames, patchable } of [
+  { sampleRate: 48000, channels: 1, frames: 649, patchable: true },
+  { sampleRate: 44100, channels: 2, frames: 3089, patchable: true },
+  { sampleRate: 16000, channels: 1, frames: 35201, patchable: true },
+  { sampleRate: 48000, channels: 2, frames: 101003, patchable: false },
+]) {
+  test(`WebM ${sampleRate} Hz ${channels}채널 ${frames}프레임의 지연과 끝 패딩을 제거한다`, async () => {
+    const handle = await loadCodec("opus");
+    const pcm = Array.from({ length: channels }, (_, channel) =>
+      Float32Array.from({ length: frames }, (_, frame) => 0.4 * Math.sin(frame / (15 + channel))),
+    );
+    const ogg = await handle.encodeAudio({ pcm, sampleRate });
+    const webm = await handle.encodeAudio({ pcm, sampleRate, container: "webm", patchable });
+    const decoded = decodeS16(webm.bytes);
+    assert.equal(decoded.length, Math.round((frames * 48000) / sampleRate) * channels * 2);
+    assert.deepEqual(decoded, decodeS16(ogg.bytes));
+  });
+}
+
+test("Opus 패킷 하나의 WebM 출력은 FFmpeg의 Ogg 재포장 결과와 디코딩 샘플이 같다", async () => {
+  const handle = await loadCodec("opus");
+  const pcm = [Float32Array.of(0.4)];
+  const ogg = await handle.encodeAudio({ pcm, sampleRate: 48000 });
+  const webm = await handle.encodeAudio({ pcm, sampleRate: 48000, container: "webm" });
+  const reference = withFile(ogg.bytes, (file) =>
+    run("ffmpeg", ["-v", "error", "-i", file, "-c", "copy", "-f", "webm", "pipe:1"]),
+  );
+  // FFmpeg 7.0.2는 시작 지연과 끝 패딩을 같은 WebM 패킷에서 처리할 때 지연 312프레임을 남긴다.
+  const decoded = decodeS16(webm.bytes);
+  assert.deepEqual(decoded, decodeS16(reference));
+  const expected = decodeS16(ogg.bytes);
+  assert.equal(expected.length, 2);
+  assert.equal(decoded.length, 313 * 2);
+  assert.deepEqual(decoded.subarray(-2), expected);
+});

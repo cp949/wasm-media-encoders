@@ -2,9 +2,12 @@ import { EncoderError, throwIfAborted } from "../errors";
 import type { EncodedAudio, LoadedCodec, LoadOptions } from "../types";
 import type { WorkerRequest, WorkerResponse } from "./protocol";
 
+// 서버는 `encodeAudio`만 부른다. `encodeWav`처럼 코덱 핸들이 아닌 단발 인코더도 등록할 수 있다.
+type AudioEncoder = Pick<LoadedCodec<never>, "encodeAudio">;
+
 /** 코덱 이름별 `loadCodec`. 소비자가 고르므로 고르지 않은 코덱의 WASM은 번들에 들어가지 않는다. */
 export type CodecLoaders = {
-  readonly [name: string]: (options?: LoadOptions) => Promise<LoadedCodec<never>>;
+  readonly [name: string]: (options?: LoadOptions) => Promise<AudioEncoder>;
 };
 
 /** `postMessage`와 `message` 수신만 쓰는 최소 스코프. Worker의 `self`와 Node의 `MessagePort`가 맞는다. */
@@ -45,7 +48,7 @@ export function serveEncoder(
   loaders: CodecLoaders,
   scope: ServerScope = self as unknown as ServerScope,
 ): void {
-  const handles = new Map<string, Promise<LoadedCodec<never>>>();
+  const handles = new Map<string, Promise<AudioEncoder>>();
   const jobs = new Map<number, AbortController>();
   let queue: Promise<void> = Promise.resolve();
 

@@ -175,8 +175,11 @@ function flacPanel(): Panel<"flac"> {
 }
 
 export interface CodecOptionsView {
-  /** 선택한 코덱의 옵션 영역만 보인다. 접은 영역은 탭 순서와 보조 기술에서 빠진다. */
-  show(codec: CodecName): void;
+  /**
+   * 선택한 코덱의 옵션 영역만 보인다. 접은 영역은 탭 순서와 보조 기술에서 빠진다.
+   * `label`은 영역 제목에 쓸 형식 이름이다. 생략하면 코덱 이름표를 쓴다.
+   */
+  show(codec: CodecName | undefined, label?: string): void;
   /** 숨겨져 있어도 해당 코덱 영역의 입력값을 읽는다. */
   read<Name extends CodecName>(codec: Name): CodecOptionsMap[Name];
   setDisabled(disabled: boolean): void;
@@ -205,8 +208,14 @@ export function mountCodecOptions(container: HTMLElement): CodecOptionsView {
   }
 
   return {
-    show(codec) {
+    show(codec, label) {
       for (const [name, fieldset] of fieldsets) fieldset.hidden = name !== codec;
+      // 같은 코덱을 다른 컨테이너로 내보내는 형식이 있어 제목을 매번 다시 쓴다.
+      if (codec !== undefined) {
+        fieldsets
+          .get(codec)!
+          .querySelector("legend")!.textContent = `${label ?? labels[codec]} 옵션`;
+      }
     },
     read: <Name extends CodecName>(codec: Name) =>
       (panels[codec] as Panel<Name>).read() as CodecOptionsMap[Name],

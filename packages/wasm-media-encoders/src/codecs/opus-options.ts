@@ -7,9 +7,12 @@ import {
   type OpusSignal,
 } from "../generated/layouts";
 import { commonParams, writeParams, type CodecOptionsModule } from "../wasm/params";
+import { wrapOpusWebm } from "./opus-webm";
 import { resolveOggSerialNo, type OggOptions } from "./ogg-options";
 
 export interface OpusOptions extends OggOptions {
+  /** 기본 `ogg`. `webm`은 오디오 전용 WebM이며 `oggSerialNo`는 적용되지 않는다. */
+  container?: "ogg" | "webm";
   /** 목표 비트레이트(bps). 6000~510000. 생략하면 채널당 48000bps다. */
   bitrate?: number;
   /** `audio`는 음악 등 일반 오디오, `voip`는 음성 통화에 맞춘다. 생략하면 `audio`다. */
@@ -44,7 +47,19 @@ function hasOwn(object: object, key: string) {
 }
 
 export const opusOptions: CodecOptionsModule<OpusOptions> = {
+  wrapSession(session, options) {
+    return options.container === "webm"
+      ? wrapOpusWebm(session, options.patchable !== false)
+      : session;
+  },
   serialize(options) {
+    if (
+      options.container !== undefined &&
+      options.container !== "ogg" &&
+      options.container !== "webm"
+    ) {
+      throw new EncoderError("invalid-option", `Invalid Opus container: ${options.container}`);
+    }
     const common = commonParams(options);
     const { channelCount, sampleRate } = common;
     if (sampleRate < minSampleRate || sampleRate > maxSampleRate) {
@@ -79,7 +94,7 @@ export const opusOptions: CodecOptionsModule<OpusOptions> = {
       ...common,
       bitrate,
       application: enums.opus.application[application],
-      serialNo: resolveOggSerialNo(options.oggSerialNo),
+      serialNo: options.container === "webm" ? 0 : resolveOggSerialNo(options.oggSerialNo),
       complexity,
       bitrateMode: enums.opus.bitrateMode[bitrateMode],
       signal: enums.opus.signal[signalType],

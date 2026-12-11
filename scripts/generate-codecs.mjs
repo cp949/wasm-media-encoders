@@ -218,7 +218,7 @@ import type { ${pascal(name)}Options } from "./${name}-options";
 export const ${name}Codec: CodecDefinition<${pascal(name)}Options> = {
   info: codecs.${name},
   layout: layouts.${name},
-  serialize: ${name}Options.serialize,
+  ...${name}Options,
   loadDefaultWasm: () => readDefaultWasm(new URL("../../wasm/${name}.wasm", import.meta.url)),
 };
 `;

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- 16비트 PCM WAV를 저장하는 단발 API `encodeWav()`와 Opus의 오디오 전용 WebM 출력 옵션 `container: "webm"`. 데모에서 두 형식 모두 선택할 수 있다.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added

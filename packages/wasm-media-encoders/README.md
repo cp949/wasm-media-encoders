@@ -1,6 +1,6 @@
 # @cp949/wasm-media-encoders
 
-브라우저와 Node.js에서 PCM 오디오를 MP3, Ogg Vorbis, Ogg Opus, FLAC 파일로 인코딩한다. 인코더는 LAME, libvorbis, libopus, libFLAC을 WebAssembly로 빌드한 것이다.
+브라우저와 Node.js에서 PCM 오디오를 MP3, Ogg Vorbis, Ogg Opus, WebM Opus, FLAC, WAV 파일로 저장한다. 압축 코덱은 LAME, libvorbis, libopus, libFLAC을 WebAssembly로 빌드한다. WAV는 TypeScript로 16비트 PCM을 쓴다.
 
 - 입력: 채널별 `Float32Array`. 샘플 값은 `-1.0`부터 `1.0`까지다.
 - 출력: 파일로 저장하거나 `Blob`으로 만들 수 있는 `Uint8Array`.
@@ -158,7 +158,8 @@ MP3와 FLAC은 파일 앞쪽에 전체 길이 같은 값을 적는다. 이 값�
 | --- | --- | --- |
 | MP3 | 맨 앞에 Xing/Info 태그 프레임을 두고 패치로 길이 정보를 채운다. | 태그 프레임이 없다. 첫 프레임부터 오디오이고 패치가 없다. |
 | FLAC | STREAMINFO의 총 샘플 수와 MD5를 패치로 채운다. | MD5를 계산하지 않아 처리량이 약 8~11% 높다. 총 샘플 수와 MD5는 0(알 수 없음)이다. |
-| Vorbis, Opus | 영향 없음 | 영향 없음 |
+| Ogg Vorbis, Ogg Opus | 영향 없음 | 영향 없음 |
+| WebM Opus | 재생 길이와 탐색 인덱스 위치를 패치로 채운다. | 길이와 탐색 인덱스 필드를 생략하고 패치를 반환하지 않는다. |
 
 ### 핸들 수명과 메모리
 
@@ -211,7 +212,7 @@ const { bytes, mimeType } = await client.encodeAudio({
 
 ## 코덱 메타데이터
 
-`codecs`는 코덱 이름별 `{ name, mimeType, mimeTypeWithCodecs, extension }`이다. 핸들, 세션, `encodeAudio()` 결과에도 같은 값이 들어 있다.
+`codecs`는 코덱 이름별 `{ name, mimeType, mimeTypeWithCodecs, extension }`이다. 핸들에는 기본 형식이 들어 있다. 실제 출력 형식은 세션과 `encodeAudio()` 결과에서 읽는다.
 
 | 코덱 | `mimeType` | `mimeTypeWithCodecs` | `extension` |
 | --- | --- | --- | --- |
@@ -254,7 +255,7 @@ const { bytes, mimeType } = await client.encodeAudio({
 | `vbrQuality` | -1~10. 값이 높을수록 품질이 높으며 기본값은 3이다. |
 | `oggSerialNo` | Ogg 스트림 일련번호. -2,147,483,648~2,147,483,647 범위의 정수다. 생략하면 이 범위에서 임의로 선택한다. |
 
-### Ogg Opus
+### Opus
 
 `sampleRate`가 8000, 12000, 16000, 24000, 48000이면 그대로 인코딩한다. 그 밖의 값은 48 kHz로 리샘플링한다. 출력은 항상 48 kHz이고, 디코더가 내는 길이는 `round(프레임 수 × 48000 / sampleRate)`다.
 
@@ -265,7 +266,8 @@ const { bytes, mimeType } = await client.encodeAudio({
 | `complexity` | 0~10 정수. 클수록 느리고 같은 비트레이트에서 품질이 좋다. 기본값은 10이다. |
 | `bitrateMode` | `"cvbr"`(기본값, 제한된 가변), `"vbr"`(제한 없는 가변), `"cbr"`(고정). |
 | `signalType` | `"auto"`(기본값), `"voice"`, `"music"`. 낮은 비트레이트에서 코딩 모드 선택에 영향을 준다. |
-| `oggSerialNo` | Vorbis의 `oggSerialNo`와 같다. |
+| `container` | `"ogg"`(기본값) 또는 `"webm"`. WebM은 오디오 전용이며 결과는 `audio/webm`, 확장자는 `webm`이다. |
+| `oggSerialNo` | Vorbis의 `oggSerialNo`와 같다. `container: "webm"`이면 적용되지 않는다. |
 
 ### FLAC
 
@@ -338,55 +340,30 @@ const { bytes } = await mp3.encodeAudio({ sampleRate, pcm: [pcm] });
 await writeFile("custom.mp3", bytes);
 ```
 
-## WAV로 저장
+## WAV와 WebM으로 저장
 
-이 패키지는 WAV 인코더를 제공하지 않는다. WAV 헤더는 전체 크기를 앞에 적는데, 청크로 내보낸 출력은 이미 전달한 뒤라 헤더를 고칠 수 없다. PCM을 모두 가진 단발 변환이면 헤더를 정확히 쓸 수 있다.
+`encodeWav({ pcm, sampleRate })`는 모노 또는 스테레오 PCM 전체를 16비트 WAV로 변환한다. 첫 헤더에 전체 크기를 기록하며 RIFF의 32비트 크기 한도를 검사한다. 샘플은 FLAC 16비트와 같은 규칙으로 양자화한다. 반올림 경계에서는 0에서 먼 쪽을 택하고, 범위 밖은 자르며 NaN은 0으로 쓴다. `signal`과 `onProgress`도 받을 수 있다.
 
-다음 예제는 PCM을 16비트 WAV로 저장한다. 변환 규칙은 FLAC의 `bitDepth: 16`과 같다. `2^15`를 곱해 가장 가까운 정수로 반올림하고(0.5는 0에서 먼 쪽), 범위를 넘는 값은 자르며 NaN은 0으로 바꾼다.
+WebM에는 기존 Opus 옵션을 함께 쓸 수 있다. 청크 세션에서는 `finish().patches`를 앞서 받은 청크에 적용해 재생 길이와 탐색 인덱스 위치를 기록한다. `encodeAudio()`는 이 패치를 적용한 파일을 반환한다. 시작 지연과 끝 패딩이 같은 패킷에 있으면 Chromium 75·84의 `decodeAudioData()`와 FFmpeg 7.0.2는 끝 패딩만 제거할 수 있다. 48 kHz 1프레임 입력에서 지연 312프레임과 원래 1프레임이 함께 디코딩됐다.
 
 ```js
 import { writeFile } from "node:fs/promises";
-
-function encodeWav(pcm, sampleRate) {
-  const channels = pcm.length;
-  const frames = pcm[0].length;
-  const dataBytes = frames * channels * 2;
-  if (dataBytes > 0xffffffff - 36) throw new Error("WAV는 4 GiB를 넘을 수 없다.");
-
-  const wav = new DataView(new ArrayBuffer(44 + dataBytes));
-  const text = (offset, value) =>
-    [...value].forEach((char, i) => wav.setUint8(offset + i, char.charCodeAt(0)));
-  text(0, "RIFF");
-  wav.setUint32(4, 36 + dataBytes, true);
-  text(8, "WAVEfmt ");
-  wav.setUint32(16, 16, true);
-  wav.setUint16(20, 1, true); // 정수 PCM
-  wav.setUint16(22, channels, true);
-  wav.setUint32(24, sampleRate, true);
-  wav.setUint32(28, sampleRate * channels * 2, true);
-  wav.setUint16(32, channels * 2, true);
-  wav.setUint16(34, 16, true);
-  text(36, "data");
-  wav.setUint32(40, dataBytes, true);
-
-  let offset = 44;
-  for (let frame = 0; frame < frames; frame++) {
-    for (const channel of pcm) {
-      const sample = channel[frame];
-      const scaled = Number.isNaN(sample) ? 0 : Math.min(Math.max(sample * 32768, -32768), 32767);
-      wav.setInt16(offset, Math.trunc(scaled >= 0 ? scaled + 0.5 : scaled - 0.5), true);
-      offset += 2;
-    }
-  }
-  return new Uint8Array(wav.buffer);
-}
+import { encodeWav } from "@cp949/wasm-media-encoders";
+import { loadCodec as loadOpus } from "@cp949/wasm-media-encoders/opus";
 
 const sampleRate = 44100;
-const pcm = Float32Array.from({ length: sampleRate }, (_, frame) =>
+const pcm = [Float32Array.from({ length: sampleRate }, (_, frame) =>
   0.25 * Math.sin((2 * Math.PI * 440 * frame) / sampleRate),
-);
-await writeFile("tone.wav", encodeWav([pcm], sampleRate));
+)];
+const wav = await encodeWav({ pcm, sampleRate });
+await writeFile("tone.wav", wav.bytes);
+
+const opus = await loadOpus();
+const webm = await opus.encodeAudio({ pcm, sampleRate, container: "webm" });
+await writeFile("tone.webm", webm.bytes);
 ```
+
+Worker에서 WAV를 처리하려면 `serveEncoder({ ...loaders, wav: async () => ({ encodeAudio: encodeWav }) })`로 등록하고 클라이언트에서 `codec: "wav"`를 넘긴다. WebM은 `codec: "opus", container: "webm"`을 넘긴다.
 
 ## License
 

@@ -10,6 +10,6 @@ import type { FlacOptions } from "./flac-options";
 export const flacCodec: CodecDefinition<FlacOptions> = {
   info: codecs.flac,
   layout: layouts.flac,
-  serialize: flacOptions.serialize,
+  ...flacOptions,
   loadDefaultWasm: () => readDefaultWasm(new URL("../../wasm/flac.wasm", import.meta.url)),
 };

@@ -4,9 +4,9 @@
 | --- | --- |
 | PCM | 인코더에 넘기는 비압축 오디오 샘플. 채널별 `Float32Array`로 표현한다. |
 | 코덱 핸들 | `loadCodec(name, options)`가 반환하는 `LoadedCodec`. 컴파일하고 ABI·코덱·파라미터 배치 검사를 마친 모듈과 코덱 메타데이터를 가지며 `createSession()`과 `encodeAudio()`를 제공한다. 네이티브 자원은 없다. |
-| 인코딩 세션 | `handle.createSession(options)`가 만들고 `encode()`, `finish()`, `dispose()`를 제공하는 MP3, Ogg Vorbis, Ogg Opus 또는 FLAC 인코더. 세션마다 WASM 인스턴스를 새로 만든다. `finish()`는 `{ tail, patches }`를 반환한다. |
+| 인코딩 세션 | `handle.createSession(options)`가 만들고 `encode()`, `finish()`, `dispose()`를 제공하는 MP3, Ogg Vorbis, Ogg Opus, WebM Opus 또는 FLAC 인코더. 세션마다 WASM 인스턴스를 새로 만든다. `finish()`는 `{ tail, patches }`를 반환한다. |
 | 단발 변환 | `handle.encodeAudio(options)`가 전체 PCM을 받아 패치를 적용한 `{ bytes, mimeType, mimeTypeWithCodecs, extension }`을 반환하는 방식. 청크 분할, 진행률 알림(`onProgress`), 취소(`signal`), 세션 해제를 맡는다. |
-| `patchable` | 공통 옵션(기본 `true`). `false`면 MP3 Xing/Info 태그 프레임과 FLAC MD5·STREAMINFO 갱신을 만들지 않아 패치가 없다. 이미 보낸 바이트를 고칠 수 없는 소비자용이다. C 쪽 플래그는 `noPatches`다. |
+| `patchable` | 공통 옵션(기본 `true`). `false`면 MP3 Xing/Info 태그, FLAC MD5·STREAMINFO 갱신, WebM Opus 재생 길이·탐색 인덱스를 생략해 패치가 없다. 이미 보낸 바이트를 고칠 수 없는 소비자용이다. C 쪽 플래그는 `noPatches`다. |
 | `EncoderError` | 이 패키지가 던지는 모든 오류. `code`로 분기하고 `recoverable`은 같은 세션을 계속 쓸 수 있는지를 나타낸다. |
 | WASM ABI | JS와 WASM 바이너리 사이의 함수·메모리·파라미터 배치·버전 계약. 버전 4부터 `params_size()`와 `params_schema()`로 파라미터 배치까지 로드 시점에 검사한다. |
 | 단일 원본 | `packages/wasm-media-encoders/codecs.json`. 코덱 사실(파라미터 필드, enum, MIME, 확장자)의 원본이고 `scripts/generate-codecs.mjs`가 C 헤더, JS 배치, 코덱 정의, entry, `package.json`의 `exports`를 생성한다. |

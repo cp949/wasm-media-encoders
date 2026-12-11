@@ -72,12 +72,13 @@ export async function encodeAudio(
         }
       }
       const end = Math.min(offset + maxPcmBlockFrames, frames);
-      chunks.push(session.encode(pcm.map((channel) => channel.subarray(offset, end))));
+      const chunk = session.encode(pcm.map((channel) => channel.subarray(offset, end)));
+      if (chunk.byteLength) chunks.push(chunk);
       onProgress?.(end);
     }
     if (signal?.aborted) throw abortedError(signal);
     const { tail, patches } = session.finish();
-    chunks.push(tail);
+    if (tail.byteLength) chunks.push(tail);
 
     // 청크는 WASM 메모리에서 복사한 것이라 제자리에서 고쳐도 된다. 패치를 먼저 적용하고 이어 붙인다.
     // 청크가 하나면 concatBytes가 그 청크를 그대로 돌려준다.

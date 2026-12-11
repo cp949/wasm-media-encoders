@@ -50,11 +50,12 @@ export function makeLoadCodec<Options extends object>(
         // 옵션 오류를 인스턴스 생성 전에 거부한다.
         const params = definition.serialize(sessionOptions);
         const wasm = await instantiateReady(module);
-        return openSession(wasm, {
+        const session = openSession(wasm, {
           format: definition.info,
           channels: sessionOptions.channels,
           params,
         });
+        return definition.wrapSession?.(session, sessionOptions) ?? session;
       },
       encodeAudio: (encodeOptions) => encodeAudio(codec, encodeOptions),
     };

@@ -357,7 +357,7 @@ client.terminate();
 | --- | --- |
 | 태그(ID3v2, Vorbis comment) | 세션 옵션에 `tags?`를 더하면 된다. MP3 태그 프레임 패치는 절대 offset이라 ID3v2 길이만큼 밀려도 계약이 같다(03 문서). |
 | `Int16Array`·인터리브 입력 | `encode(pcm)`의 인자 타입을 합집합으로 넓히면 된다. 호출자는 깨지지 않는다. |
-| WebM·MP4 컨테이너 | `container?` 옵션을 더하면 MIME·확장자가 옵션에 따라 달라진다. 그래서 `mimeType`·`extension`을 `CodecInfo`가 아닌 `AudioFormat`으로 분리해 세션과 `encodeAudio` 결과에 실었다. `codecs` 표는 기본 형식을 가진다. |
+| 컨테이너 선택 | Opus는 `container: "webm"`으로 오디오 전용 WebM을 출력한다. `codecs` 표와 핸들은 기본 Ogg 형식을 갖고 세션과 `encodeAudio` 결과의 `AudioFormat`은 실제 출력 형식을 담는다. `opus-webm.ts`는 WASM이 출력한 Ogg 페이지에서 패킷을 꺼내고 마지막 granule을 WebM `DiscardPadding`과 재생 길이 계산에 쓴다. |
 | 새 코덱 | `codecs.json` 항목과 C 래퍼, 옵션 파일을 더한다. 나머지는 생성한다. |
 
 ## 구현 순서

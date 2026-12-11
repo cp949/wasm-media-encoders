@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { loadCodec } from "../entries/opus";
+import { applyPatches, loadCodec } from "../entries/opus";
 import { encodeChunks } from "./encodeChunks";
 import { expectFile } from "./fileMatcher";
 
@@ -283,4 +283,41 @@ describe("Opus 스냅샷", () => {
   test("모노 16 kHz 출력이 스냅샷과 일치한다", async () => {
     expectFile(await encode(tone(16000, 1, 16000), 16000), "test_opus_mono_16k.ogg");
   });
+});
+
+test("작게 나눈 PCM에서 만든 WebM 청크에 패치를 적용하면 단발 결과와 같다", async () => {
+  const pcm = Float32Array.from({ length: 101111 }, (_, i) => 0.2 * Math.sin(i / 16));
+  const options = { sampleRate: 48000, container: "webm" } as const;
+  const session = await codec.createSession({ ...options, channels: 1 });
+  try {
+    const chunks = [];
+    for (let offset = 0; offset < pcm.length; offset += 997) {
+      chunks.push(session.encode([pcm.subarray(offset, offset + 997)]));
+    }
+    const { tail, patches } = session.finish();
+    expect(session).toMatchObject({
+      mimeType: "audio/webm",
+      mimeTypeWithCodecs: 'audio/webm; codecs="opus"',
+      extension: "webm",
+    });
+    expect(codec.mimeType).toBe("audio/ogg");
+    expect(patches).toHaveLength(2);
+    chunks.push(tail);
+    applyPatches(chunks, patches);
+    const output = await codec.encodeAudio({ ...options, pcm: [pcm] });
+    expect(Buffer.concat(chunks).equals(Buffer.from(output.bytes))).toBe(true);
+  } finally {
+    session.dispose();
+  }
+});
+
+test("지원하지 않는 Opus 컨테이너는 옵션 오류로 거부한다", async () => {
+  await expect(
+    codec.createSession({
+      channels: 1,
+      sampleRate: 48000,
+      // @ts-expect-error JS에서 타입 범위 밖 문자열을 넘기는 경우다.
+      container: "mp4",
+    }),
+  ).rejects.toMatchObject({ code: "invalid-option" });
 });

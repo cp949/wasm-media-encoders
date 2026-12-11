@@ -10,6 +10,6 @@ import type { OpusOptions } from "./opus-options";
 export const opusCodec: CodecDefinition<OpusOptions> = {
   info: codecs.opus,
   layout: layouts.opus,
-  serialize: opusOptions.serialize,
+  ...opusOptions,
   loadDefaultWasm: () => readDefaultWasm(new URL("../../wasm/opus.wasm", import.meta.url)),
 };

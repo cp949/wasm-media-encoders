@@ -1,6 +1,6 @@
 # wasm-media-encoders
 
-브라우저와 Node.js에서 WebAssembly로 MP3, Ogg Vorbis, Ogg Opus, FLAC을 인코딩하는 npm 패키지 `@cp949/wasm-media-encoders`의 저장소다.
+브라우저와 Node.js에서 WebAssembly로 MP3, Ogg Vorbis, Ogg Opus, WebM Opus, FLAC을 인코딩하고 WAV도 저장하는 npm 패키지 `@cp949/wasm-media-encoders`의 저장소다.
 
 패키지를 쓰려는 경우에는 [패키지 README](packages/wasm-media-encoders/README.md)를 본다. 설치 방법과 API 예제가 거기에 있다. 이 문서는 저장소에서 빌드, 검증, 릴리스하는 절차를 다룬다.
 
@@ -45,7 +45,7 @@ pnpm dev
 
 서브모듈은 `.gitmodules`의 `shallow = true`에 따라 고정된 커밋 하나만 받는다. 빌드는 서브모듈의 git 이력과 태그를 쓰지 않는다.
 
-`pnpm dev`는 패키지를 빌드하고 데모를 띄운다. `emcc`가 없는 호스트에서는 이미 빌드된 `wasm/*.wasm`을 쓰고 JS만 다시 빌드한다. 이때 C 소스의 변경은 반영되지 않으므로, C를 고친 뒤에는 개발 이미지에서 빌드한다. 데모는 로컬 오디오 파일이나 내장 샘플을 MP3, Ogg Vorbis, Ogg Opus, FLAC으로 변환해 듣고 다운로드하게 한다. 코덱별 옵션과 인코딩 샘플레이트(장치 기본값, 44,100 Hz, 48,000 Hz)를 고를 수 있고, 결과에 입력 길이, 샘플레이트, 채널 수, 출력 크기, 평균 비트레이트, 인코딩 시간, 실시간 대비 배속을 표시한다. 인코딩은 Web Worker에서 실행하며 진행률 표시와 취소를 지원한다.
+`pnpm dev`는 패키지를 빌드하고 데모를 띄운다. `emcc`가 없는 호스트에서는 이미 빌드된 `wasm/*.wasm`을 쓰고 JS만 다시 빌드한다. 이때 C 소스의 변경은 반영되지 않으므로, C를 고친 뒤에는 개발 이미지에서 빌드한다. 데모는 로컬 오디오 파일이나 내장 샘플을 MP3, Ogg Vorbis, Ogg Opus, WebM Opus, FLAC, WAV로 변환해 듣고 다운로드하게 한다. 코덱별 옵션과 인코딩 샘플레이트(장치 기본값, 44,100 Hz, 48,000 Hz)를 고를 수 있고, 결과에 입력 길이, 샘플레이트, 채널 수, 출력 크기, 평균 비트레이트, 인코딩 시간, 실시간 대비 배속을 표시한다. 인코딩은 Web Worker에서 실행하며 진행률 표시와 취소를 지원한다.
 
 코덱 메타데이터와 파라미터 배치는 `packages/wasm-media-encoders/codecs.json`이 원본이다. 이 파일을 고친 뒤에는 `pnpm gen:codecs`로 생성 파일을 다시 만든다.
 

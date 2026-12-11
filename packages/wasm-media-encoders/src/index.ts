@@ -33,3 +33,5 @@ export type { FlacOptions } from "./codecs/flac-options";
 export type { OpusOptions } from "./codecs/opus-options";
 export type { VorbisOptions } from "./codecs/vorbis-options";
 export type { OggOptions } from "./codecs/ogg-options";
+export { encodeWav } from "./wav";
+export type { EncodeWavOptions } from "./wav";

@@ -116,6 +116,69 @@ try {
         }
       }
 
+      const webm = await evaluate(`(async () => {
+        const handle = await window.encoders.opus.loadCodec();
+        const rate = 48000;
+        const short = await handle.encodeAudio({
+          sampleRate: rate, container: "webm", pcm: [new Float32Array(2225)],
+        });
+        const context = new AudioContext({ sampleRate: rate });
+        const decoded = await context.decodeAudioData(short.bytes.buffer);
+        const oneFrame = await handle.encodeAudio({
+          sampleRate: rate, container: "webm", pcm: [Float32Array.of(0.4)],
+        });
+        const single = await context.decodeAudioData(oneFrame.bytes.buffer);
+        await context.close();
+        const stream = await handle.encodeAudio({
+          sampleRate: rate, container: "webm",
+          pcm: [Float32Array.from({ length: 144017 }, (_, i) => Math.sin(i / 16) * 0.2)],
+        });
+        const audio = document.createElement("audio");
+        audio.muted = true;
+        const waitFor = (event) => new Promise((resolve, reject) => {
+          audio.addEventListener(event, resolve, { once: true });
+          audio.addEventListener("error", () => reject(new Error(audio.error.message)), { once: true });
+        });
+        const ready = waitFor("loadeddata");
+        const url = URL.createObjectURL(new Blob([stream.bytes], { type: stream.mimeType }));
+        audio.src = url;
+        await ready;
+        const seeked = waitFor("seeked");
+        audio.currentTime = 2.4;
+        await seeked;
+        window.playWebm = async () => {
+          const played = waitFor("timeupdate");
+          try {
+            await audio.play();
+            await played;
+            return audio.currentTime;
+          } finally {
+            audio.pause();
+            audio.removeAttribute("src");
+            audio.load();
+            URL.revokeObjectURL(url);
+          }
+        };
+        return [decoded.length, audio.duration, audio.currentTime, audio.seekable.length,
+          single.length, single.getChannelData(0)[single.length - 1]];
+      })()`);
+      const playback = await send("Runtime.evaluate", {
+        expression: "window.playWebm()",
+        userGesture: true,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      assert.equal(playback.exceptionDetails, undefined, JSON.stringify(playback.exceptionDetails));
+      assert.equal(webm[0], 2225);
+      // 같은 패킷에 들어 있는 시작 지연과 끝 패딩 중 Chromium은 끝 패딩만 제거한다.
+      assert.equal(webm[4], 313, String(webm));
+      assert.ok(webm[5] > 0.2, String(webm));
+      assert.ok(Math.abs(webm[1] - 144017 / 48000) < 0.002, String(webm));
+      assert.ok(Math.abs(webm[2] - 2.4) < 0.02 && webm[3] > 0, String(webm));
+      assert.ok(playback.result.value > webm[2], JSON.stringify(playback.result));
+      console.log("통과 WebM 짧은 입력의 끝 샘플, 클러스터 사이 탐색과 재생");
+      passed++;
+
       wasmRequests.length = 0;
       await visit(
         "/",
@@ -131,11 +194,16 @@ try {
       const input = await send("DOM.querySelector", { nodeId, selector: "#source" });
       const downloadDir = join(tempDir, "downloads");
       await send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloadDir });
-      for (const { name, extension: suffix, mimeType: mime, wasmFile } of codecs) {
+      const demoFormats = [
+        ...codecs,
+        { name: "webm", extension: "webm", mimeType: "audio/webm" },
+        { name: "wav", extension: "wav", mimeType: "audio/wav" },
+      ];
+      for (const { name, extension: suffix, mimeType: mime, wasmFile } of demoFormats) {
         wasmRequests.length = 0;
         await send("DOM.setFileInputFiles", { files: [fixture], nodeId: input.nodeId });
         await evaluate(
-          `document.querySelector("#format").value = "${name}"; document.querySelector("#convert").click(); true`,
+          `document.querySelector("#format").value = "${name}"; document.querySelector("#format").dispatchEvent(new Event("change")); document.querySelector("#convert").click(); true`,
         );
         await waitFor(
           () => evaluate('!document.querySelector("#sample").disabled'),
@@ -155,6 +223,14 @@ try {
         await context.close();
       }
     })()`);
+        const visibleOptions = await evaluate(`(() => {
+          const panel = document.querySelector("#codec-options fieldset:not([hidden])");
+          return panel ? panel.id : null;
+        })()`);
+        assert.equal(
+          visibleOptions,
+          name === "wav" ? null : `options-${name === "webm" ? "opus" : name}`,
+        );
         assert.deepEqual(observed.slice(0, 2), [`test.${suffix}`, mime]);
         assert.ok(observed[2] > 0);
         assert.equal(observed[3], 2);
@@ -163,12 +239,14 @@ try {
             (await readFile(join(downloadDir, `test.${suffix}`)).catch(() => null))?.length,
           `다운로드 ${suffix}`,
         );
-        assert.equal(wasmRequests.length, 1, JSON.stringify(wasmRequests));
-        assert.match(
-          wasmRequests[0],
-          new RegExp(`^/assets/${wasmFile.replace(/\.wasm$/, "")}-[^/]+\\.wasm$`),
-        );
-        console.log(`통과 데모 ${suffix} 파일 인코딩·디코딩·다운로드 및 선택한 WASM만 요청`);
+        assert.equal(wasmRequests.length, wasmFile ? 1 : 0, JSON.stringify(wasmRequests));
+        if (wasmFile) {
+          assert.match(
+            wasmRequests[0],
+            new RegExp(`^/assets/${wasmFile.replace(/\.wasm$/, "")}-[^/]+\\.wasm$`),
+          );
+        }
+        console.log(`통과 데모 ${suffix} 파일 인코딩·디코딩·다운로드 및 WASM 요청 검사`);
         passed++;
       }
 

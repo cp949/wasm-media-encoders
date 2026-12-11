@@ -25,9 +25,21 @@ for (const name of Object.keys(codecs) as CodecName[]) {
   format.add(new Option(labels[name], name));
 }
 
+format.add(new Option("WebM Opus", "webm"));
+format.add(new Option("WAV (16비트 PCM)", "wav"));
+
+function selectedFormat() {
+  return format.value as CodecName | "webm" | "wav";
+}
+
 const codecOptions = mountCodecOptions(document.querySelector<HTMLElement>("#codec-options")!);
-codecOptions.show(format.value as CodecName);
-format.addEventListener("change", () => codecOptions.show(format.value as CodecName));
+function showCodecOptions() {
+  const selected = selectedFormat();
+  if (selected === "webm") codecOptions.show("opus", "WebM Opus");
+  else codecOptions.show(selected === "wav" ? undefined : selected);
+}
+showCodecOptions();
+format.addEventListener("change", showCodecOptions);
 
 let objectUrl: string | undefined;
 let activeJob: AbortController | undefined;
@@ -77,7 +89,7 @@ const loadedCodecs = new Set<CodecName>();
 
 function encodeInWorker(
   audio: AudioBuffer,
-  codec: CodecName,
+  codec: CodecName | "wav",
   options: CodecOptionsMap[CodecName],
   signal: AbortSignal,
 ) {
@@ -88,20 +100,21 @@ function encodeInWorker(
 
   // 변환이 끝난 뒤 입력 AudioBuffer를 다시 쓰지 않으므로 PCM 소유권을 Worker에 넘긴다.
   const pcm = Array.from({ length: numberOfChannels }, (_, i) => audio.getChannelData(i));
-  return client.encodeAudio({
-    ...options,
-    codec,
+  const request = {
     sampleRate,
     pcm,
     transfer: true,
     signal,
-    onProgress(frames) {
+    onProgress(frames: number) {
       // 진행률은 코덱 로드가 끝난 뒤에야 온다.
-      loadedCodecs.add(codec);
+      if (codec !== "wav") loadedCodecs.add(codec);
       const percent = Math.min(99, Math.floor((100 * frames) / length));
       if (progress.value !== percent) progress.value = percent;
     },
-  });
+  };
+  return codec === "wav"
+    ? client.encodeAudio({ ...request, codec })
+    : client.encodeAudio({ ...options, ...request, codec });
 }
 
 function clearResult() {
@@ -128,10 +141,15 @@ async function convertAudio(file?: File) {
   setBusy(true);
   delete status.dataset.errorCode;
   status.textContent = "오디오 읽는 중…";
-  // 선택 목록은 codecs에서 만들므로 값은 항상 코덱 이름이다.
-  const codec = format.value as CodecName;
+  const selected = selectedFormat();
+  const codec = selected === "webm" ? "opus" : selected;
   // 변환 중에는 입력이 잠기므로 시작 시점의 값을 한 번 읽는다.
-  const options = codecOptions.read(codec);
+  const options: CodecOptionsMap[CodecName] =
+    selected === "webm"
+      ? { ...codecOptions.read("opus"), container: "webm" }
+      : codec === "wav"
+        ? {}
+        : codecOptions.read(codec);
   const contextRate = sampleRateSelect.value ? Number(sampleRateSelect.value) : undefined;
   let context: AudioContext | undefined;
   try {
@@ -146,13 +164,13 @@ async function convertAudio(file?: File) {
     progress.value = 0;
     progress.hidden = false;
     status.textContent = "변환 중…";
-    const includesWasmLoad = !loadedCodecs.has(codec);
+    const includesWasmLoad = codec !== "wav" && !loadedCodecs.has(codec);
     // 시간은 Worker 요청부터 응답까지다. 파일 읽기와 디코딩은 포함하지 않는다.
     const startedAt = performance.now();
     const encoded = await encodeInWorker(audio, codec, options, job.signal);
     const elapsedMs = performance.now() - startedAt;
     if (job.signal.aborted) return;
-    loadedCodecs.add(codec);
+    if (codec !== "wav") loadedCodecs.add(codec);
 
     const blob = new Blob([encoded.bytes], { type: encoded.mimeType });
     objectUrl = URL.createObjectURL(blob);
@@ -173,7 +191,7 @@ async function convertAudio(file?: File) {
     // Worker가 버려지면 코덱 핸들도 사라진다.
     if (code === "worker-failed") loadedCodecs.clear();
     // 옵션 검증 같은 세션 단계 오류는 코덱 로드가 끝난 뒤에 나므로, 진행률 없이 실패해도 로드된 것으로 센다.
-    else if (impliesCodecLoaded(error)) loadedCodecs.add(codec);
+    else if (codec !== "wav" && impliesCodecLoaded(error)) loadedCodecs.add(codec);
     if (!job.signal.aborted) {
       status.textContent = describeError(error);
       // 문구는 한국어라 검사와 보조 도구는 이 속성의 `EncoderError.code`로 분기한다.

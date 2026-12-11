@@ -10,6 +10,6 @@ import type { Mp3Options } from "./mp3-options";
 export const mp3Codec: CodecDefinition<Mp3Options> = {
   info: codecs.mp3,
   layout: layouts.mp3,
-  serialize: mp3Options.serialize,
+  ...mp3Options,
   loadDefaultWasm: () => readDefaultWasm(new URL("../../wasm/mp3.wasm", import.meta.url)),
 };

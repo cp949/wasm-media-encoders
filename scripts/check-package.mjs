@@ -156,7 +156,7 @@ try {
     import * as metadata from "@cp949/wasm-media-encoders/codecs";
     import * as worker from "@cp949/wasm-media-encoders/worker";
 ${codecs.map(({ name }) => `    import * as ${name} from "@cp949/wasm-media-encoders/${name}";`).join("\n")}
-    assert.deepEqual(Object.keys(api).sort(), ["EncoderError", "applyPatches", "codecs", "loadCodec", "loaders"]);
+    assert.deepEqual(Object.keys(api).sort(), ["EncoderError", "applyPatches", "codecs", "encodeWav", "loadCodec", "loaders"]);
     assert.deepEqual(Object.keys(metadata), ["codecs"]);
     assert.deepEqual(Object.keys(worker).sort(), ["EncoderError", "createEncodeClient", "serveEncoder"]);
     assert.deepEqual(Object.keys(api.codecs), ${JSON.stringify(codecs.map(({ name }) => name))});
@@ -207,7 +207,7 @@ ${codecs.map(({ name, mimeType, mimeTypeWithCodecs, extension, wasmFile, sampleR
   writeFileSync(
     join(consumer, "types.mts"),
     `
-    import { applyPatches, loadCodec, EncoderError, codecs, type EncodedAudio, type EncoderSession, type LoadedCodec, type WasmSource } from "@cp949/wasm-media-encoders";
+    import { applyPatches, encodeWav, loadCodec, EncoderError, codecs, type EncodeWavOptions, type EncodedAudio, type EncoderSession, type LoadedCodec, type WasmSource } from "@cp949/wasm-media-encoders";
     import { loadCodec as loadMp3, codec as mp3Info } from "@cp949/wasm-media-encoders/mp3";
     import { loadCodec as loadVorbis } from "@cp949/wasm-media-encoders/vorbis";
     import { codecs as metadata, type CodecName } from "@cp949/wasm-media-encoders/codecs";
@@ -238,14 +238,21 @@ ${codecs.map(({ name, mimeType, mimeTypeWithCodecs, extension, wasmFile, sampleR
       return codec.encodeAudio({ sampleRate, pcm, rateControl: { mode: "vbr", quality: 2 } });
     }
     const client = createEncodeClient({ createWorker: () => new Worker("worker.js") });
-    client.encodeAudio({ codec: "opus", sampleRate: 48000, pcm, bitrateMode: "cbr", signalType: "music", signal: new AbortController().signal });
+    const wav: EncodeWavOptions = { sampleRate, pcm };
+    const wavOutput: Promise<EncodedAudio> = encodeWav(wav);
+    client.encodeAudio({ codec: "wav", ...wav });
+    client.encodeAudio({ codec: "opus", sampleRate: 48000, pcm, container: "webm", bitrateMode: "cbr", signalType: "music", signal: new AbortController().signal });
     // Worker 파일에서는 스코프를 생략한다. MessagePort 같은 같은 모양의 객체도 받는다.
     declare const port: MessagePort;
-    serveEncoder({ mp3: loadMp3 });
+    serveEncoder({ mp3: loadMp3, wav: async () => ({ encodeAudio: encodeWav }) });
     serveEncoder({ mp3: loadMp3 }, port);
     function isAbort(error: unknown) {
       return error instanceof EncoderError && error.code === "aborted";
     }
+    // @ts-expect-error WebM 옵션은 Opus에서만 받는다.
+    loadVorbis().then((codec) => codec.encodeAudio({ sampleRate, pcm, container: "webm" }));
+    // @ts-expect-error WAV는 단발 API에서 패치를 받지 않는다.
+    encodeWav({ ...wav, patchable: false });
     // @ts-expect-error Vorbis 핸들에는 MP3의 비트레이트 옵션이 없다.
     loadVorbis().then((codec) => codec.encodeAudio({ sampleRate, pcm, rateControl: { mode: "cbr", kbps: 128 } }));
     // @ts-expect-error MP3 VBR은 kbps 대신 quality를 받는다.
@@ -298,6 +305,8 @@ ${codecs.map(({ name, mimeType, mimeTypeWithCodecs, extension, wasmFile, sampleR
   }
   assert.ok(readFileSync(join(consumer, "tone.mp3")).length > 0);
   assert.ok(readFileSync(join(consumer, "custom.mp3")).length > 0);
+  const webm = readFileSync(join(consumer, "tone.webm"));
+  assert.equal(webm.readUInt32BE(0), 0x1a45dfa3);
   // 1초 모노 16비트 WAV: 헤더 44바이트 + 44100프레임 × 2바이트.
   assert.equal(readFileSync(join(consumer, "tone.wav")).length, 44 + 44100 * 2);
   console.log(`설치한 tarball로 README JavaScript 예제 ${examples.length}건 실행 통과`);

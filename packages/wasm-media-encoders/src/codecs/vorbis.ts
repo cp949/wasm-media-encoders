@@ -10,6 +10,6 @@ import type { VorbisOptions } from "./vorbis-options";
 export const vorbisCodec: CodecDefinition<VorbisOptions> = {
   info: codecs.vorbis,
   layout: layouts.vorbis,
-  serialize: vorbisOptions.serialize,
+  ...vorbisOptions,
   loadDefaultWasm: () => readDefaultWasm(new URL("../../wasm/vorbis.wasm", import.meta.url)),
 };
